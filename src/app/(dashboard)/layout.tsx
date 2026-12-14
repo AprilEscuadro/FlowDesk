@@ -1,36 +1,36 @@
-import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
-import "./globals.css";
-import { ThemeProvider } from "@/components/theme-provider";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/layout/app-shell";
+import { todayStr } from "@/lib/utils/dates";
 
-const poppins = Poppins({
-    subsets: ["latin"],
-    weight: ["400", "500", "600", "700"],
-    variable: "--font-poppins",
-});
-
-export const metadata: Metadata = {
-    title: "FlowDesk",
-    description: "One organized desk for your whole life.",
-};
-
-export default function RootLayout({
+export default async function DashboardLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
+    const supabase = await createClient();
+    const {
+        data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) redirect("/login");
+
+    const today = todayStr();
+    const [profile, overdue] = await Promise.all([
+        supabase.from("profiles").select("display_name").eq("id", user.id).single(),
+        supabase
+            .from("tasks")
+            .select("id", { count: "exact", head: true })
+            .neq("status", "completed")
+            .neq("status", "archived")
+            .lt("due_date", today),
+    ]);
+
     return (
-        <html lang="en" suppressHydrationWarning>
-            <body className={`${poppins.variable} antialiased`}>
-                <ThemeProvider
-                    attribute="class"
-                    defaultTheme="system"
-                    enableSystem
-                    disableTransitionOnChange
-                >
-                    {children}
-                </ThemeProvider>
-            </body>
-        </html>
+        <AppShell
+            displayName={profile.data?.display_name || "there"}
+            overdueCount={overdue.count ?? 0}
+        >
+            {children}
+        </AppShell>
     );
 }
