@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getContext } from "@/lib/workspace";
-import { taskSchema } from "@/lib/validation/tasks";
+import { taskSchema, updateTaskSchema } from "@/lib/validation/tasks";
 import { todayStr } from "@/lib/utils/dates";
 
 export type FormState = { error?: string; success?: boolean } | undefined;
@@ -67,5 +67,71 @@ export async function setMyDay(id: string, on: boolean) {
         .from("tasks")
         .update({ my_day_date: on ? todayStr() : null })
         .eq("id", id);
+    refresh();
+}
+export async function updateTask(fd: FormData): Promise<FormState> {
+    const parsed = updateTaskSchema.safeParse({
+        id: fd.get("id"),
+        title: fd.get("title"),
+        description: fd.get("description") ?? "",
+        status: fd.get("status"),
+        priority: fd.get("priority"),
+        dueDate: opt(fd.get("dueDate")),
+        projectId: opt(fd.get("projectId")),
+    });
+    if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+    const ctx = await getContext();
+    if (!ctx) return { error: "You are not logged in." };
+
+    const { id, title, description, status, priority, dueDate, projectId } = parsed.data;
+
+    const { data: current } = await ctx.supabase
+        .from("tasks")
+        .select("completed_at")
+        .eq("id", id)
+        .single();
+    if (!current) return { error: "Task not found." };
+
+    const { data, error } = await ctx.supabase
+        .from("tasks")
+        .update({
+            title,
+            description: description || null,
+            status,
+            priority,
+            due_date: dueDate ?? null,
+            // Pages without a project dropdown leave the project as it is.
+            ...(fd.has("projectId") ? { project_id: projectId ?? null } : {}),
+            completed_at:
+                status === "completed"
+                    ? (current.completed_at ?? new Date().toISOString())
+                    : null,
+        })
+        .eq("id", id)
+        .select("id");
+    if (error) return { error: error.message };
+    // Row Level Security blocks a write without raising an error.
+    if (!data?.length) return { error: "You cannot edit this task." };
+
+    refresh();
+    return { success: true };
+}
+
+export async function setArchived(id: string, archived: boolean) {
+    const ctx = await getContext();
+    if (!ctx) return;
+
+    let status = "archived";
+    if (!archived) {
+        const { data } = await ctx.supabase
+            .from("tasks")
+            .select("completed_at")
+            .eq("id", id)
+            .single();
+        status = data?.completed_at ? "completed" : "todo";
+    }
+
+    await ctx.supabase.from("tasks").update({ status }).eq("id", id);
     refresh();
 }

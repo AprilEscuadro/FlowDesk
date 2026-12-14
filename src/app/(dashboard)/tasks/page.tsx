@@ -9,6 +9,7 @@ const chips = [
     ["", "All"],
     ["today", "Today"],
     ["overdue", "Overdue"],
+    ["archived", "Archived"],
 ] as const;
 
 export default async function TasksPage({
@@ -24,10 +25,13 @@ export default async function TasksPage({
         .from("tasks")
         .select(TASK_COLUMNS)
         .is("parent_task_id", null)
-        .neq("status", "archived")
         .order("due_date", { ascending: true, nullsFirst: false })
         .order("created_at", { ascending: false });
 
+    query =
+        filter === "archived"
+            ? query.eq("status", "archived")
+            : query.neq("status", "archived");
     if (q) query = query.ilike("title", `%${q.replace(/[%_,]/g, " ")}%`);
     if (filter === "overdue")
         query = query.lt("due_date", today).neq("status", "completed");
@@ -71,12 +75,14 @@ export default async function TasksPage({
             <section className="space-y-2">
                 {open.length === 0 ? (
                     <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-                        Nothing here yet. Add your first task above.
+                        {filter === "archived"
+                            ? "No archived tasks."
+                            : "Nothing here yet. Add your first task above."}
                     </p>
                 ) : (
                     <ul className="space-y-2">
                         {open.map((t) => (
-                            <TaskItem key={t.id} task={t} today={today} projectName={t.project_id ? names[t.project_id] : undefined} />
+                            <TaskItem key={t.id} task={t} today={today} projectName={t.project_id ? names[t.project_id] : undefined} projects={projects ?? []} />
                         ))}
                     </ul>
                 )}
@@ -89,7 +95,7 @@ export default async function TasksPage({
                     </h2>
                     <ul className="space-y-2">
                         {completed.map((t) => (
-                            <TaskItem key={t.id} task={t} today={today} projectName={t.project_id ? names[t.project_id] : undefined} />
+                            <TaskItem key={t.id} task={t} today={today} projectName={t.project_id ? names[t.project_id] : undefined} projects={projects ?? []} />
                         ))}
                     </ul>
                 </section>

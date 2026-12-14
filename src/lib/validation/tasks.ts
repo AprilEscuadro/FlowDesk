@@ -9,3 +9,9 @@ export const taskSchema = z.object({
         .optional(),
     projectId: z.string().uuid().optional(),
 });
+
+export const updateTaskSchema = taskSchema.extend({
+    id: z.string().uuid(),
+    description: z.string().trim().max(2000),
+    status: z.enum(["todo", "in_progress", "waiting", "completed"]),
+});

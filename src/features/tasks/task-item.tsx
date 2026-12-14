@@ -1,8 +1,9 @@
 "use client";
 
-import { useTransition } from "react";
-import { Star, Trash2 } from "lucide-react";
-import { deleteTask, setMyDay, toggleTask } from "./actions";
+import { useState, useTransition } from "react";
+import { Archive, ArchiveRestore, Pencil, Star, Trash2 } from "lucide-react";
+import { deleteTask, setArchived, setMyDay, toggleTask } from "./actions";
+import { TaskEditForm } from "./task-edit-form";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { prettyDate } from "@/lib/utils/dates";
@@ -19,15 +20,27 @@ export function TaskItem({
     task,
     today,
     projectName,
+    projects,
 }: {
     task: Task;
     today: string;
     projectName?: string;
+    projects?: { id: string; name: string }[];
 }) {
     const [pending, start] = useTransition();
+    const [editing, setEditing] = useState(false);
+    const archived = task.status === "archived";
     const done = task.status === "completed";
     const inMyDay = task.my_day_date === today;
     const overdue = !done && !!task.due_date && task.due_date < today;
+
+    if (editing) {
+        return (
+            <li className="rounded-xl border bg-card p-3">
+                <TaskEditForm task={task} projects={projects} onDone={() => setEditing(false)} />
+            </li>
+        );
+    }
 
     return (
         <li
@@ -36,7 +49,7 @@ export function TaskItem({
         >
             <Checkbox
                 checked={done}
-                disabled={pending}
+                disabled={pending || archived}
                 aria-label={`Mark "${task.title}" as ${done ? "not done" : "done"}`}
                 onCheckedChange={(v) => start(() => toggleTask(task.id, v === true))}
             />
@@ -44,6 +57,9 @@ export function TaskItem({
                 <p className={`truncate ${done ? "text-muted-foreground line-through" : ""}`}>
                     {task.title}
                 </p>
+                {task.description && (
+                    <p className="truncate text-sm text-muted-foreground">{task.description}</p>
+                )}
                 <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
                     {task.due_date && (
                         <span className={overdue ? "font-medium text-red-500" : ""}>
@@ -52,11 +68,33 @@ export function TaskItem({
                         </span>
                     )}
                     {projectName && <span>· {projectName}</span>}
+                    {task.status === "in_progress" && <span>· In progress</span>}
+                    {task.status === "waiting" && <span>· Waiting</span>}
                 </p>
             </div>
             <span className={`rounded-full px-2 py-0.5 text-xs ${priorityStyle[task.priority]}`}>
                 {task.priority}
             </span>
+            <Button
+                variant="ghost"
+                size="icon"
+                disabled={pending}
+                title="Edit task"
+                aria-label={`Edit "${task.title}"`}
+                onClick={() => setEditing(true)}
+            >
+                <Pencil className="h-4 w-4" />
+            </Button>
+            <Button
+                variant="ghost"
+                size="icon"
+                disabled={pending}
+                title={archived ? "Restore task" : "Archive task"}
+                aria-label={`${archived ? "Restore" : "Archive"} "${task.title}"`}
+                onClick={() => start(() => setArchived(task.id, !archived))}
+            >
+                {archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
+            </Button>
             <Button
                 variant="ghost"
                 size="icon"

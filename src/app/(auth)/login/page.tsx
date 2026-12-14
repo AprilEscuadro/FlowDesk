@@ -33,6 +33,9 @@ export default function LoginPage() {
                         <Label htmlFor="password">Password</Label>
                         <Input id="password" name="password" type="password" required autoComplete="current-password" />
                     </div>
+                    <p className="text-right text-sm">
+                        <Link href="/forgot-password" className="underline">Forgot password?</Link>
+                    </p>
                     {state?.error && (
                         <p className="text-sm text-red-600" role="alert">{state.error}</p>
                     )}
