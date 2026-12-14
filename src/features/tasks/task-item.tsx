@@ -1,43 +1,58 @@
 "use client";
 
 import { useTransition } from "react";
-import { Trash2 } from "lucide-react";
-import { toggleTask, deleteTask } from "./actions";
+import { Star, Trash2 } from "lucide-react";
+import { deleteTask, setMyDay, toggleTask } from "./actions";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
+import { prettyDate } from "@/lib/utils/dates";
 import type { Task } from "@/types/task";
 
 const priorityStyle: Record<Task["priority"], string> = {
-    low: "bg-slate-100 text-slate-700",
-    medium: "bg-blue-100 text-blue-700",
-    high: "bg-orange-100 text-orange-700",
-    urgent: "bg-red-100 text-red-700",
+    low: "bg-slate-500/15 text-slate-600 dark:text-slate-300",
+    medium: "bg-blue-500/15 text-blue-600 dark:text-blue-300",
+    high: "bg-orange-500/15 text-orange-600 dark:text-orange-300",
+    urgent: "bg-red-500/15 text-red-600 dark:text-red-300",
 };
 
-export function TaskItem({ task }: { task: Task }) {
-    const [pending, startTransition] = useTransition();
+export function TaskItem({
+    task,
+    today,
+    projectName,
+}: {
+    task: Task;
+    today: string;
+    projectName?: string;
+}) {
+    const [pending, start] = useTransition();
     const done = task.status === "completed";
+    const inMyDay = task.my_day_date === today;
+    const overdue = !done && !!task.due_date && task.due_date < today;
 
     return (
         <li
-            className={`flex items-center gap-3 rounded-lg border p-3 ${pending ? "opacity-60" : ""
+            className={`flex items-center gap-3 rounded-xl border bg-card p-3 ${pending ? "opacity-60" : ""
                 }`}
         >
             <Checkbox
                 checked={done}
                 disabled={pending}
                 aria-label={`Mark "${task.title}" as ${done ? "not done" : "done"}`}
-                onCheckedChange={(value) =>
-                    startTransition(() => toggleTask(task.id, value === true))
-                }
+                onCheckedChange={(v) => start(() => toggleTask(task.id, v === true))}
             />
             <div className="min-w-0 flex-1">
                 <p className={`truncate ${done ? "text-muted-foreground line-through" : ""}`}>
                     {task.title}
                 </p>
-                {task.due_date && (
-                    <p className="text-xs text-muted-foreground">Due {task.due_date}</p>
-                )}
+                <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+                    {task.due_date && (
+                        <span className={overdue ? "font-medium text-red-500" : ""}>
+                            {overdue ? "Overdue · " : "Due "}
+                            {prettyDate(task.due_date)}
+                        </span>
+                    )}
+                    {projectName && <span>· {projectName}</span>}
+                </p>
             </div>
             <span className={`rounded-full px-2 py-0.5 text-xs ${priorityStyle[task.priority]}`}>
                 {task.priority}
@@ -46,10 +61,20 @@ export function TaskItem({ task }: { task: Task }) {
                 variant="ghost"
                 size="icon"
                 disabled={pending}
+                title={inMyDay ? "Remove from My Day" : "Add to My Day"}
+                aria-label={inMyDay ? "Remove from My Day" : "Add to My Day"}
+                onClick={() => start(() => setMyDay(task.id, !inMyDay))}
+            >
+                <Star className={`h-4 w-4 ${inMyDay ? "fill-yellow-400 text-yellow-400" : ""}`} />
+            </Button>
+            <Button
+                variant="ghost"
+                size="icon"
+                disabled={pending}
                 aria-label={`Delete "${task.title}"`}
                 onClick={() => {
                     if (window.confirm(`Delete "${task.title}"?`)) {
-                        startTransition(() => deleteTask(task.id));
+                        start(() => deleteTask(task.id));
                     }
                 }}
             >

@@ -121,10 +121,58 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
+
   html {
     @apply font-sans;
   }
+}
+
+/* ===== FlowDesk theme (add at the very bottom) ===== */
+:root {
+  --background: #f6f5fb;
+  --foreground: #1e1b3a;
+  --card: #ffffff;
+  --card-foreground: #1e1b3a;
+  --popover: #ffffff;
+  --popover-foreground: #1e1b3a;
+  --primary: #7c5cf0;
+  --primary-foreground: #ffffff;
+  --secondary: #ece9fb;
+  --secondary-foreground: #3b2f8f;
+  --muted: #efedf8;
+  --muted-foreground: #6b6890;
+  --accent: #e4dffb;
+  --accent-foreground: #3b2f8f;
+  --border: #e0dcf2;
+  --input: #e0dcf2;
+  --ring: #7c5cf0;
+  --radius: 0.9rem;
+}
+
+.dark {
+  --background: #0b0b12;
+  --foreground: #ecebf7;
+  --card: #14141f;
+  --card-foreground: #ecebf7;
+  --popover: #14141f;
+  --popover-foreground: #ecebf7;
+  --primary: #8b6cf6;
+  --primary-foreground: #ffffff;
+  --secondary: #1d1b33;
+  --secondary-foreground: #cfc8ff;
+  --muted: #1a1a28;
+  --muted-foreground: #9a98b8;
+  --accent: #25223f;
+  --accent-foreground: #e4dffb;
+  --border: #25243a;
+  --input: #2a2942;
+  --ring: #8b6cf6;
+}
+
+body {
+  font-family: var(--font-poppins), system-ui, sans-serif;
 }

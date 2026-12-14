@@ -1,8 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/features/auth/actions";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
+import { AppShell } from "@/components/layout/app-shell";
+import { todayStr } from "@/lib/utils/dates";
 
 export default async function DashboardLayout({
     children,
@@ -10,22 +9,27 @@ export default async function DashboardLayout({
     children: React.ReactNode;
 }) {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+        data: { user },
+    } = await supabase.auth.getUser();
     if (!user) redirect("/login");
 
+    const [{ data: profile }, { count }] = await Promise.all([
+        supabase.from("profiles").select("display_name").eq("id", user.id).single(),
+        supabase
+            .from("tasks")
+            .select("id", { count: "exact", head: true })
+            .lt("due_date", todayStr())
+            .neq("status", "completed")
+            .neq("status", "archived"),
+    ]);
+
     return (
-        <div className="min-h-screen">
-            <header className="flex items-center justify-between border-b px-6 py-3">
-                <nav className="flex items-center gap-4">
-                    <span className="font-semibold">FlowDesk</span>
-                    <Link href="/home" className="text-sm text-muted-foreground hover:text-foreground">Home</Link>
-                    <Link href="/tasks" className="text-sm text-muted-foreground hover:text-foreground">Tasks</Link>
-                </nav>
-                <form action={signOut}>
-                    <Button variant="outline" size="sm" type="submit">Log out</Button>
-                </form>
-            </header>
-            <main className="p-6">{children}</main>
-        </div>
+        <AppShell
+            displayName={profile?.display_name || user.email || "You"}
+            overdueCount={count ?? 0}
+        >
+            {children}
+        </AppShell>
     );
 }
