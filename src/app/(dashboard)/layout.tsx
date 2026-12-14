@@ -1,35 +1,36 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { AppShell } from "@/components/layout/app-shell";
-import { todayStr } from "@/lib/utils/dates";
+import type { Metadata } from "next";
+import { Poppins } from "next/font/google";
+import "./globals.css";
+import { ThemeProvider } from "@/components/theme-provider";
 
-export default async function DashboardLayout({
+const poppins = Poppins({
+    subsets: ["latin"],
+    weight: ["400", "500", "600", "700"],
+    variable: "--font-poppins",
+});
+
+export const metadata: Metadata = {
+    title: "FlowDesk",
+    description: "One organized desk for your whole life.",
+};
+
+export default function RootLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) redirect("/login");
-
-    const [{ data: profile }, { count }] = await Promise.all([
-        supabase.from("profiles").select("display_name").eq("id", user.id).single(),
-        supabase
-            .from("tasks")
-            .select("id", { count: "exact", head: true })
-            .lt("due_date", todayStr())
-            .neq("status", "completed")
-            .neq("status", "archived"),
-    ]);
-
     return (
-        <AppShell
-            displayName={profile?.display_name || user.email || "You"}
-            overdueCount={count ?? 0}
-        >
-            {children}
-        </AppShell>
+        <html lang="en" suppressHydrationWarning>
+            <body className={`${poppins.variable} antialiased`}>
+                <ThemeProvider
+                    attribute="class"
+                    defaultTheme="system"
+                    enableSystem
+                    disableTransitionOnChange
+                >
+                    {children}
+                </ThemeProvider>
+            </body>
+        </html>
     );
 }
