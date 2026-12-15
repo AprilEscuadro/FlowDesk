@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { TaskForm } from "@/features/tasks/task-form";
 import { TaskItem } from "@/features/tasks/task-item";
 import { todayStr } from "@/lib/utils/dates";
-import { TASK_COLUMNS, type Task } from "@/types/task";
+import { TASK_COLUMNS, type Label, type Task } from "@/types/task";
 
 const chips = [
     ["", "All"],
@@ -12,12 +12,23 @@ const chips = [
     ["archived", "Archived"],
 ] as const;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function tasksHref(filter?: string, label?: string) {
+    const params = new URLSearchParams();
+    if (filter) params.set("filter", filter);
+    if (label) params.set("label", label);
+    const qs = params.toString();
+    return qs ? `/tasks?${qs}` : "/tasks";
+}
+
 export default async function TasksPage({
     searchParams,
 }: {
-    searchParams: Promise<{ q?: string; filter?: string }>;
+    searchParams: Promise<{ q?: string; filter?: string; label?: string }>;
 }) {
-    const { q, filter } = await searchParams;
+    const { q, filter, label } = await searchParams;
+    const labelId = label && UUID.test(label) ? label : undefined;
     const supabase = await createClient();
     const today = todayStr();
 
@@ -36,11 +47,23 @@ export default async function TasksPage({
     if (filter === "overdue")
         query = query.lt("due_date", today).neq("status", "completed");
     if (filter === "today") query = query.eq("due_date", today);
+    if (labelId) {
+        const { data: links } = await supabase
+            .from("task_label_links")
+            .select("task_id")
+            .eq("label_id", labelId);
+        query = query.in(
+            "id",
+            (links ?? []).map((l) => l.task_id as string)
+        );
+    }
 
-    const [{ data }, { data: projects }] = await Promise.all([
+    const [{ data }, { data: projects }, { data: labelRows }] = await Promise.all([
         query,
         supabase.from("projects").select("id, name").neq("status", "archived"),
+        supabase.from("task_labels").select("id, name, color").order("name"),
     ]);
+    const allLabels = (labelRows ?? []) as Label[];
 
     const tasks = (data ?? []) as Task[];
     const names = Object.fromEntries((projects ?? []).map((p) => [p.id, p.name]));
@@ -56,7 +79,7 @@ export default async function TasksPage({
                 {chips.map(([key, label]) => (
                     <Link
                         key={key}
-                        href={key ? `/tasks?filter=${key}` : "/tasks"}
+                        href={tasksHref(key, labelId)}
                         className={`rounded-full border px-3 py-1 text-sm ${(filter ?? "") === key
                             ? "bg-primary text-primary-foreground"
                             : "hover:bg-accent"
@@ -72,6 +95,35 @@ export default async function TasksPage({
                 )}
             </div>
 
+            {allLabels.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm text-muted-foreground">Labels:</span>
+                    <Link
+                        href={tasksHref(filter)}
+                        className={`rounded-full border px-3 py-1 text-sm ${!labelId ? "bg-primary text-primary-foreground" : "hover:bg-accent"
+                            }`}
+                    >
+                        Any
+                    </Link>
+                    {allLabels.map((l) => (
+                        <Link
+                            key={l.id}
+                            href={tasksHref(filter, l.id)}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${labelId === l.id ? "bg-accent font-medium" : "hover:bg-accent"
+                                }`}
+                            style={labelId === l.id ? { borderColor: l.color } : undefined}
+                        >
+                            <span
+                                className="h-2 w-2 rounded-full"
+                                style={{ background: l.color }}
+                                aria-hidden
+                            />
+                            {l.name}
+                        </Link>
+                    ))}
+                </div>
+            )}
+
             <section className="space-y-2">
                 {open.length === 0 ? (
                     <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
@@ -82,7 +134,7 @@ export default async function TasksPage({
                 ) : (
                     <ul className="space-y-2">
                         {open.map((t) => (
-                            <TaskItem key={t.id} task={t} today={today} projectName={t.project_id ? names[t.project_id] : undefined} projects={projects ?? []} />
+                            <TaskItem key={t.id} task={t} today={today} projectName={t.project_id ? names[t.project_id] : undefined} projects={projects ?? []} allLabels={allLabels} />
                         ))}
                     </ul>
                 )}
@@ -95,7 +147,7 @@ export default async function TasksPage({
                     </h2>
                     <ul className="space-y-2">
                         {completed.map((t) => (
-                            <TaskItem key={t.id} task={t} today={today} projectName={t.project_id ? names[t.project_id] : undefined} projects={projects ?? []} />
+                            <TaskItem key={t.id} task={t} today={today} projectName={t.project_id ? names[t.project_id] : undefined} projects={projects ?? []} allLabels={allLabels} />
                         ))}
                     </ul>
                 </section>
