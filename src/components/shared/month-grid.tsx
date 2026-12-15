@@ -7,15 +7,20 @@ export function MonthGrid({
     month0,
     today,
     counts = {},
+    weekStartsOn = 0,
     compact = false,
 }: {
     year: number;
     month0: number;
     today: string;
     counts?: Record<string, number>;
+    /** 0 = Sunday first, 1 = Monday first */
+    weekStartsOn?: 0 | 1;
     compact?: boolean;
 }) {
-    const startDow = new Date(Date.UTC(year, month0, 1)).getUTCDay();
+    const startDow =
+        (new Date(Date.UTC(year, month0, 1)).getUTCDay() - weekStartsOn + 7) % 7;
+    const weekdays = [...WEEK.slice(weekStartsOn), ...WEEK.slice(0, weekStartsOn)];
     const days = new Date(Date.UTC(year, month0 + 1, 0)).getUTCDate();
     const cells: (number | null)[] = [
         ...Array.from({ length: startDow }, () => null),
@@ -25,7 +30,7 @@ export function MonthGrid({
     return (
         <div>
             <div className="mb-1 grid grid-cols-7 text-center text-xs text-muted-foreground">
-                {WEEK.map((w) => (
+                {weekdays.map((w) => (
                     <div key={w}>{w}</div>
                 ))}
             </div>
@@ -48,8 +53,8 @@ export function MonthGrid({
                             {n > 0 && (
                                 <span
                                     className={`mt-0.5 rounded-full px-1.5 text-[10px] ${isToday
-                                            ? "bg-primary-foreground/25"
-                                            : "bg-primary/15 text-primary"
+                                        ? "bg-primary-foreground/25"
+                                        : "bg-primary/15 text-primary"
                                         }`}
                                 >
                                     {n}

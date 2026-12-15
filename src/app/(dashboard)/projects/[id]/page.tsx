@@ -5,6 +5,7 @@ import { deleteProject } from "@/features/projects/actions";
 import { TaskForm } from "@/features/tasks/task-form";
 import { TaskItem } from "@/features/tasks/task-item";
 import { DeleteButton } from "@/components/shared/delete-button";
+import { getPrefs } from "@/lib/prefs";
 import { todayStr } from "@/lib/utils/dates";
 import { TASK_COLUMNS, type Task } from "@/types/task";
 
@@ -15,7 +16,8 @@ export default async function ProjectDetailPage({
 }) {
     const { id } = await params;
     const supabase = await createClient();
-    const today = todayStr();
+    const prefs = await getPrefs();
+    const today = todayStr(prefs?.timezone);
 
     const { data: project } = await supabase
         .from("projects")

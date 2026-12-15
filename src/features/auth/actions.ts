@@ -27,7 +27,7 @@ export async function login(
     const { error } = await supabase.auth.signInWithPassword(parsed.data);
     if (error) return { error: error.message };
 
-    redirect("/home");
+    redirect("/");
 }
 
 export async function register(
@@ -57,7 +57,7 @@ export async function register(
         return { message: "Check your email to confirm your account, then log in." };
     }
 
-    redirect("/home");
+    redirect("/");
 }
 
 export async function signOut() {
@@ -101,5 +101,5 @@ export async function updatePassword(
     const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
     if (error) return { error: error.message };
 
-    redirect("/home");
+    redirect("/");
 }

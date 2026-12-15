@@ -1,12 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
+// Only known destinations, so the link cannot redirect to another site.
+const ALLOWED_NEXT = new Set(["/reset-password", "/settings"]);
+
 // Turns the code in an email link into a logged-in session.
 export async function GET(request: NextRequest) {
     const { searchParams } = request.nextUrl;
     const code = searchParams.get("code");
-    // Only known destinations, so the link cannot redirect to another site.
-    const next = searchParams.get("next") === "/reset-password" ? "/reset-password" : "/home";
+    const requested = searchParams.get("next") ?? "";
+    const next = ALLOWED_NEXT.has(requested) ? requested : "/";
 
     if (code) {
         const supabase = await createClient();

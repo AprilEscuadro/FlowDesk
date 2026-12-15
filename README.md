@@ -19,7 +19,9 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS v4, shadcn/ui and Supa
    ```
 
 3. Create a Supabase project, then run every file in `supabase/migrations/` in order
-   (SQL Editor, or `supabase db push`).
+   (SQL Editor, or `supabase db push`). The newest one is
+   `20261217000000_profile_preferences.sql` (Settings: username, bio, language,
+   date format, landing page).
 
 4. In Supabase go to **Authentication -> URL Configuration** and add these Redirect URLs:
 
@@ -41,6 +43,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS v4, shadcn/ui and Supa
 | `npm run dev` | Start the dev server |
 | `npm run build` | Production build |
 | `npm run lint` | Run ESLint |
+| `npm test` | Run the unit tests (Vitest) |
 
 ## Project layout
 

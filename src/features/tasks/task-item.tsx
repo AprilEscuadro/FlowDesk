@@ -15,6 +15,7 @@ import { TaskEditForm } from "./task-edit-form";
 import { TaskLabels } from "./task-labels";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
+import { usePrefs } from "@/components/prefs-provider";
 import { prettyDate } from "@/lib/utils/dates";
 import { taskLabels, type Label, type Task } from "@/types/task";
 
@@ -39,6 +40,7 @@ export function TaskItem({
     /** Pass the workspace's labels to let people add or remove labels on this task. */
     allLabels?: Label[];
 }) {
+    const { dateFormat } = usePrefs();
     const [pending, start] = useTransition();
     const [editing, setEditing] = useState(false);
     const [open, setOpen] = useState(false);
@@ -79,7 +81,7 @@ export function TaskItem({
                         {task.due_date && (
                             <span className={overdue ? "font-medium text-red-500" : ""}>
                                 {overdue ? "Overdue · " : "Due "}
-                                {prettyDate(task.due_date)}
+                                {prettyDate(task.due_date, dateFormat)}
                             </span>
                         )}
                         {projectName && <span>· {projectName}</span>}

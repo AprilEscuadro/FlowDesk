@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { TaskForm } from "@/features/tasks/task-form";
 import { TaskItem } from "@/features/tasks/task-item";
+import { getPrefs } from "@/lib/prefs";
 import { todayStr } from "@/lib/utils/dates";
 import { TASK_COLUMNS, type Label, type Task } from "@/types/task";
 
@@ -30,7 +31,8 @@ export default async function TasksPage({
     const { q, filter, label } = await searchParams;
     const labelId = label && UUID.test(label) ? label : undefined;
     const supabase = await createClient();
-    const today = todayStr();
+    const prefs = await getPrefs();
+    const today = todayStr(prefs?.timezone);
 
     let query = supabase
         .from("tasks")

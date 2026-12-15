@@ -2,24 +2,22 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { TaskItem } from "@/features/tasks/task-item";
 import { MonthGrid } from "@/components/shared/month-grid";
+import { getPrefs } from "@/lib/prefs";
 import { greeting, longDate, monthRange, todayStr } from "@/lib/utils/dates";
 import { TASK_COLUMNS, type Task } from "@/types/task";
 
 export default async function HomePage() {
     const supabase = await createClient();
-    const today = todayStr();
+    const prefs = await getPrefs();
+    const tz = prefs?.timezone ?? "Asia/Manila";
+    const today = todayStr(tz);
     const [y, m] = today.split("-").map(Number);
     const { start, end } = monthRange(y, m - 1);
-
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
 
     const count = (table: string) =>
         supabase.from(table).select("id", { count: "exact", head: true });
 
     const [
-        profile,
         todayTasks,
         upcoming,
         openCount,
@@ -29,7 +27,6 @@ export default async function HomePage() {
         noteCount,
         monthTasks,
     ] = await Promise.all([
-        supabase.from("profiles").select("display_name").eq("id", user!.id).single(),
         supabase
             .from("tasks")
             .select(TASK_COLUMNS)
@@ -106,7 +103,7 @@ export default async function HomePage() {
             <div className="space-y-8">
                 <div>
                     <h1 className="text-3xl font-semibold">
-                        {greeting()}, {profile.data?.display_name || "there"}!
+                        {greeting(tz)}, {prefs?.displayName || "there"}!
                     </h1>
                     <p className="mt-1 text-muted-foreground">
                         {longDate(today)} · One organized desk for your whole life.
@@ -176,7 +173,14 @@ export default async function HomePage() {
                         Open
                     </Link>
                 </div>
-                <MonthGrid year={y} month0={m - 1} today={today} counts={counts} compact />
+                <MonthGrid
+                    year={y}
+                    month0={m - 1}
+                    today={today}
+                    counts={counts}
+                    weekStartsOn={prefs?.weekStartsOn ?? 1}
+                    compact
+                />
             </aside>
         </div>
     );

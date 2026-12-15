@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { MonthGrid } from "@/components/shared/month-grid";
 import { TaskItem } from "@/features/tasks/task-item";
+import { getPrefs } from "@/lib/prefs";
 import { monthRange, shiftMonth, todayStr } from "@/lib/utils/dates";
 import { TASK_COLUMNS, type Task } from "@/types/task";
 
@@ -12,7 +13,8 @@ export default async function CalendarPage({
     searchParams: Promise<{ m?: string }>;
 }) {
     const { m } = await searchParams;
-    const today = todayStr();
+    const prefs = await getPrefs();
+    const today = todayStr(prefs?.timezone);
 
     let base = today.slice(0, 7);
     if (m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m)) base = m;
@@ -68,7 +70,13 @@ export default async function CalendarPage({
                 </div>
             </div>
 
-            <MonthGrid year={year} month0={month0} today={today} counts={counts} />
+            <MonthGrid
+                year={year}
+                month0={month0}
+                today={today}
+                counts={counts}
+                weekStartsOn={prefs?.weekStartsOn ?? 1}
+            />
 
             <section className="space-y-2">
                 <h2 className="font-semibold">Tasks this month</h2>

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getContext } from "@/lib/workspace";
 import { taskSchema, updateTaskSchema } from "@/lib/validation/tasks";
+import { getPrefs } from "@/lib/prefs";
 import { todayStr } from "@/lib/utils/dates";
 
 export type FormState = { error?: string; success?: boolean } | undefined;
@@ -63,9 +64,10 @@ export async function deleteTask(id: string) {
 export async function setMyDay(id: string, on: boolean) {
     const ctx = await getContext();
     if (!ctx) return;
+    const prefs = await getPrefs();
     await ctx.supabase
         .from("tasks")
-        .update({ my_day_date: on ? todayStr() : null })
+        .update({ my_day_date: on ? todayStr(prefs?.timezone) : null })
         .eq("id", id);
     refresh();
 }

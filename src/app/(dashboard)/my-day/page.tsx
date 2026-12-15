@@ -1,11 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
 import { TaskItem } from "@/features/tasks/task-item";
+import { getPrefs } from "@/lib/prefs";
 import { longDate, todayStr } from "@/lib/utils/dates";
 import { TASK_COLUMNS, type Task } from "@/types/task";
 
 export default async function MyDayPage() {
     const supabase = await createClient();
-    const today = todayStr();
+    const prefs = await getPrefs();
+    const today = todayStr(prefs?.timezone);
 
     const [plan, due, carry] = await Promise.all([
         supabase

@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/app-shell";
+import { PrefsProvider } from "@/components/prefs-provider";
+import { getPrefs } from "@/lib/prefs";
 import { todayStr } from "@/lib/utils/dates";
 
 export default async function DashboardLayout({
@@ -8,29 +10,26 @@ export default async function DashboardLayout({
 }: {
     children: React.ReactNode;
 }) {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) redirect("/login");
+    const prefs = await getPrefs();
+    if (!prefs) redirect("/login");
 
-    const today = todayStr();
-    const [profile, overdue] = await Promise.all([
-        supabase.from("profiles").select("display_name").eq("id", user.id).single(),
-        supabase
-            .from("tasks")
-            .select("id", { count: "exact", head: true })
-            .neq("status", "completed")
-            .neq("status", "archived")
-            .lt("due_date", today),
-    ]);
+    const supabase = await createClient();
+    const today = todayStr(prefs.timezone);
+    const overdue = await supabase
+        .from("tasks")
+        .select("id", { count: "exact", head: true })
+        .neq("status", "completed")
+        .neq("status", "archived")
+        .lt("due_date", today);
 
     return (
         <AppShell
-            displayName={profile.data?.display_name || "there"}
+            displayName={prefs.displayName || "there"}
             overdueCount={overdue.count ?? 0}
         >
-            {children}
+            <PrefsProvider value={{ dateFormat: prefs.dateFormat }}>
+                {children}
+            </PrefsProvider>
         </AppShell>
     );
 }
